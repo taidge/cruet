@@ -4,13 +4,13 @@ This project is intended to be a safe, welcoming space for collaboration, and co
 
 ## Getting started
 - If you don't have rust installed: Install [rustup](https://www.rustup.rs/)
-- For normal development on `master` run on stable
+- For normal development on `main` run on stable
   - `rustup toolchain install stable`
   - `rustup default stable`
 
-- For development with benchmarks run nightly
+- For formatting use nightly
   - `rustup toolchain install nightly`
-  - `rustup default nightly`
+  - `cargo +nightly fmt --all --check`
 
 ## Git/GitHub steps
 1. Fork it ( https://github.com/taidge/cruet/fork )
@@ -25,8 +25,8 @@ This project is intended to be a safe, welcoming space for collaboration, and co
 ### Running the tests
 - `cargo test`
 
-### Running the benchmarks
-- `cargo bench --features=unstable`
+### Checking for warnings
+- `cargo clippy --all-targets --all-features -- -D warnings`
 
 ## Is this an issues?
 
@@ -67,7 +67,7 @@ pub trait Inflector { // Or InflectorNumbers
 ```rust
   your_trait => [return_type]
 ```
-- Add a benchmark following the current convention
+- Include examples and regression tests for new behavior
 
 ### Add the trait tests
 - `tests/lib.rs`

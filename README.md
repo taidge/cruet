@@ -1,6 +1,6 @@
-# Rust Inflector
+# Cruet
 
-This project is forked from https://github.com/whatisinternet/Inflector. The original author doesn't maintain this anymore.
+Cruet is a fork of [Inflector](https://github.com/whatisinternet/Inflector).
 
 [![CI](https://github.com/taidge/cruet/actions/workflows/format.yml/badge.svg)](https://github.com/taidge/cruet/actions) [![Crates.io](https://img.shields.io/crates/v/cruet.svg)](https://crates.io/crates/cruet)[![Crate downloads](https://img.shields.io/crates/d/cruet.svg)](https://crates.io/crates/cruet)
 <a href="https://blog.rust-lang.org/2025/08/07/Rust-1.89.0/"><img alt="Rust Version" src="https://img.shields.io/badge/rust-1.89%2B-blue" /></a>
@@ -25,7 +25,7 @@ Documentation can be found here at the README or via rust docs below.
 
 ```toml
 [dependencies]
-cruet = "*"
+cruet = "1"
 ```
 
 ### Compile yourself:
@@ -35,69 +35,35 @@ cruet = "*"
 3. Library: cd cruet && cargo build --release --lib
 4. You can find the library in target/release
 
-## Usage / Example:
+## Usage
+
+Use the extension trait on strings.
 
 ```rust
-// to use methods like String.to_lower_case();
 use cruet::Inflector;
-fn main() {
-  let camel_case_string: String = "some_string".to_camel_case();
-}
 
+assert_eq!("some_string".to_camel_case(), "someString");
+assert_eq!("user_mice".to_class_case(), "UserMouse");
 ```
 
-Or
+The same operations are available as functions.
 
 ```rust
-// to use methods like to_snake_case(&str);
-use cruet;
+use cruet::{to_camel_case, to_screaming_snake_case};
 
-// use cruet::to_class_case;
-// use cruet::is_class_case;
-
-// use cruet::to_camel_case;
-// use cruet::is_camel_case;
-
-// use cruet::to_pascal_case;
-// use cruet::is_pascal_case;
-
-// use cruet::to_screamingsnake_case;
-// use cruet::is_screamingsnake_case;
-
-// use cruet::to_snake_case;
-// use cruet::is_snake_case;
-
-// use cruet::to_kebab_case;
-// use cruet::is_kebab_case;
-
-// use cruet::to_train_case;
-// use cruet::is_train_case;
-
-// use cruet::to_sentence_case;
-// use cruet::is_sentence_case;
-
-// use cruet::to_title_case;
-// use cruet::is_title_case;
-
-// use cruet::to_table_case;
-// use cruet::is_table_case;
-
-// use cruet::ordinalize;
-// use cruet::deordinalize;
-
-// use cruet::to_foreign_key;
-// use cruet::is_foreign_key;
-
-// use cruet::demodulize;
-// use cruet::deconstantize;
-
-// use cruet::to_plural;
-// use cruet::to_singular;
-fn main() {
-  let camel_case_string: String = to_camel_case("some_string");
-}
+assert_eq!(to_camel_case("some_string"), "someString");
+assert_eq!(to_screaming_snake_case("HTTPServer2"), "HTTP_SERVER_2");
 ```
 
-## [Contributing](CONTRIBUTING.md)
+## Conversion rules
 
-This project is intended to be a safe, welcoming space for collaboration, and contributors are expected to adhere to the [Contributor Covenant](http://contributor-covenant.org) code of conduct.
+- Case conversion normalizes input to NFC and uses Unicode case mappings. Digit runs form separate words. The final capital in `HTTPServer` starts `Server`. Adjacent capitalized initials in joined styles form one acronym.
+- English inflection acts on the final word. It preserves preceding text, leaves non-ASCII words unchanged and accepts lowercase, capitalized and uppercase words. A final capitalized component in a mixed-case identifier is treated as the last word.
+- Class and table names inflect the final word before formatting. English rules are heuristic and ambiguous words may not round-trip.
+- `demodulize` and `deconstantize` extract the original leaf and direct parent. Use `cruet::string::QualifiedName::parse` for borrowed segments and the full parent path. Missing or malformed paths return `None` from the parser and an empty string from the convenience functions.
+- Foreign keys use the final path segment and retain an existing `_id` suffix. Missing words produce an empty string for class, table and key conversion. The corresponding predicates reject it.
+- Ordinal conversion accepts a full ASCII integer with an optional sign. Invalid input and mismatched ordinal suffixes remain unchanged.
+
+## Contributing
+
+See the [contribution guide](https://github.com/taidge/cruet/blob/main/CONTRIBUTING.md).
