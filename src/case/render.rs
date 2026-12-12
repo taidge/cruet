@@ -66,23 +66,43 @@ impl Style {
                     };
                     word.to_mut().push_str(next);
                 }
-            }
-            // Joined initials lose their individual boundaries. Treat them as one acronym
-            // before inflecting, just as the next pass over the rendered identifier will.
-            if self.separator().is_none() && capitalize && words::is_initial(&word) {
-                while let Some(next) = parts.next_if(|s| words::is_initial(s)) {
-                    word.to_mut().push_str(next);
+                // Joined initials lose their individual boundaries. Treat them as one
+                // acronym before inflecting, just as the next pass over the result will.
+                let group_initials = if capitalize {
+                    words::is_initial(&word)
+                } else {
+                    // A first camel word without a lowercase mapping cannot preserve
+                    // the boundary before another capitalized initial either.
+                    words::has_cased_letter(&word) && !words::has_lowercase(&word)
+                };
+                if group_initials {
+                    while let Some(next) = parts.next_if(|s| words::is_initial(s)) {
+                        word.to_mut().push_str(next);
+                    }
                 }
             }
             if let Some(transform) = last_word
                 && parts.peek().is_none()
             {
-                word = Cow::Owned(transform(&word));
+                // Case expansion can turn a non-ASCII word into an English word.
+                // Inflect its canonical spelling, which subsequent passes will see.
+                word = Cow::Owned(if word.is_ascii() {
+                    transform(&word)
+                } else {
+                    transform(&self.convert(&word))
+                });
             }
             // Singularization can shorten a word to a single initial after grouping.
             let initial = self.separator().is_none() && capitalize && words::is_initial(&word);
             let mut capitalize = capitalize && !(previous_initial && initial);
             previous_initial = initial;
+            // Marks attached to digits or uncased scripts are not word letters.
+            // Preserve them rather than expanding a mark into a new cased word.
+            if !words::has_cased_letter(&word) {
+                out.write_str(&word)?;
+                first = false;
+                continue;
+            }
             for c in word.chars() {
                 if self == Self::ScreamingSnake {
                     for mapped in c.to_uppercase() {
@@ -94,7 +114,7 @@ impl Style {
                     for mapped in c.to_uppercase() {
                         if capitalize {
                             out.write_char(mapped)?;
-                            capitalize = !mapped.is_uppercase() && !mapped.is_lowercase();
+                            capitalize = !words::cased(mapped);
                         } else {
                             for lower in mapped.to_lowercase() {
                                 out.write_char(lower)?;

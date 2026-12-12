@@ -133,11 +133,98 @@ fn combining_marks_preserve_joined_initials() {
 }
 
 #[test]
+fn titlecase_letters_preserve_word_boundaries() {
+    assert_eq!(to_pascal_case("A\u{1c5}"), "A\u{1c6}");
+    assert_eq!(to_snake_case("\u{4e2d}\u{1fbc}"), "\u{4e2d}_\u{1fb3}");
+    for input in [
+        "A\u{1c5}",
+        "a\u{1c5}foo",
+        "HTTP\u{1c5}foo",
+        "\u{4e2d}\u{1fbc}",
+        "\u{1c5}_A",
+        "foo_\u{1c5}_b",
+        "\u{2bc}\u{1c5}_b",
+        "q\u{301}_\u{1c5}",
+    ] {
+        for &(convert, check) in STYLES {
+            let result = convert(input);
+            assert!(is_nfc(&result), "input {input:?}, output {result:?}");
+            assert_eq!(convert(&result), result, "input {input:?}");
+            assert!(check(&result), "input {input:?}, output {result:?}");
+        }
+    }
+}
+
+#[test]
+fn mappings_preserve_expected_spelling() {
+    assert_eq!(to_snake_case("A\u{3d2}"), "a\u{3d2}");
+    assert_eq!(to_screaming_snake_case("\u{aa}a"), "\u{aa}A");
+    assert_eq!(to_camel_case("\u{3d2}_A"), "\u{3d2}a");
+    assert_eq!(to_camel_case("a\u{3d2}_B"), "a\u{3d2}B");
+    assert_eq!(to_pascal_case("aA\u{2bc}\u{3d2}"), "Aa\u{2bc}\u{3d2}");
+    assert_eq!(to_pascal_case("a_A\u{3d2}b"), "AA\u{3d2}b");
+    assert_eq!(to_title_case("\u{1e9a}"), "A\u{2be}");
+    assert_eq!(to_pascal_case("a_\u{2be}a"), "A\u{2be}a");
+    assert_eq!(to_class_case("\u{131}a"), "Ium");
+    assert_eq!(to_class_case("\u{fb01}a"), "Fium");
+    assert_eq!(to_screaming_snake_case("1\u{345}"), "1\u{345}");
+    assert_eq!(
+        to_screaming_snake_case("\u{4e2d}\u{345}"),
+        "\u{4e2d}\u{345}"
+    );
+    assert_eq!(to_screaming_snake_case("a\u{345}"), "A\u{399}");
+}
+
+#[test]
+fn unicode_case_mappings_are_stable() {
+    // Exercise every non-ASCII letter with casing across word and script boundaries.
+    for c in (0..=0x10ffff).filter_map(char::from_u32).filter(|c| {
+        !c.is_ascii()
+            && c.is_alphanumeric()
+            && !unicode_normalization::char::is_combining_mark(*c)
+            && (c.is_lowercase() || c.is_uppercase() || c.to_lowercase().ne(std::iter::once(*c)))
+    }) {
+        for input in [
+            c.to_string(),
+            format!("a{c}"),
+            format!("A{c}"),
+            format!("{c}a"),
+            format!("\u{4e2d}{c}"),
+            format!("{c}\u{4e2d}"),
+            format!("foo_{c}"),
+            format!("{c}_foo"),
+            format!("HTTP{c}foo"),
+            format!("{c}_A"),
+            format!("A_{c}"),
+            format!("a_{c}_b"),
+            format!("q\u{301}_{c}"),
+            format!("{c}_\u{149}"),
+        ] {
+            for (i, &(convert, check)) in STYLES.iter().enumerate() {
+                let result = convert(&input);
+                assert!(
+                    is_nfc(&result),
+                    "style {i}, input {input:?}, output {result:?}"
+                );
+                assert_eq!(convert(&result), result, "style {i}, input {input:?}");
+                assert!(
+                    check(&result),
+                    "style {i}, input {input:?}, output {result:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn generated_names_are_stable() {
     fn visit(input: &mut String, depth: usize, styles: &[Pair]) {
         for &(convert, check) in styles {
             let result = convert(input);
-            if input.chars().any(char::is_alphanumeric) {
+            if input
+                .chars()
+                .any(|c| c.is_alphanumeric() && !unicode_normalization::char::is_combining_mark(c))
+            {
                 assert!(!result.is_empty(), "input {input:?}");
                 assert_eq!(convert(&result), result, "input {input:?}");
                 assert!(check(&result), "input {input:?}, output {result:?}");
@@ -147,7 +234,9 @@ fn generated_names_are_stable() {
         }
         if depth > 0 {
             for c in [
-                'a', 'A', 's', '1', '_', '\u{e9}', '\u{4e2d}', '\u{149}', '\u{2bc}', 'q', '\u{301}',
+                'a', 'A', 's', '1', '_', '\u{e9}', '\u{4e2d}', '\u{149}', '\u{2bc}', 'q',
+                '\u{301}', '\u{1c5}', '\u{1fbc}', '\u{3d2}', '\u{aa}', '\u{2be}', '\u{1e9a}',
+                '\u{345}',
             ] {
                 input.push(c);
                 visit(input, depth - 1, styles);

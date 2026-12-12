@@ -1,7 +1,8 @@
 use super::render::Style;
 use crate::string::english::{self, Form};
 
-/// Inflects the last word before rendering. Returns an empty string when no word exists.
+/// Inflects the last word's canonical spelling before rendering. Returns an empty string when no
+/// word exists.
 ///
 /// Converts a `&str` to `table-case` `String`
 ///
