@@ -58,10 +58,19 @@ impl Style {
             }
             let capitalize = self.capitalize(first);
             let mut word = Cow::Borrowed(part);
+            // In joined styles, a standalone modifier becomes a prefix of the next word.
+            if self.separator().is_none() {
+                while word.chars().all(|c| c == '\u{2bc}') {
+                    let Some(next) = parts.next() else {
+                        break;
+                    };
+                    word.to_mut().push_str(next);
+                }
+            }
             // Joined initials lose their individual boundaries. Treat them as one acronym
             // before inflecting, just as the next pass over the rendered identifier will.
-            if self.separator().is_none() && capitalize && is_initial(part) {
-                while let Some(next) = parts.next_if(|s| is_initial(s)) {
+            if self.separator().is_none() && capitalize && words::is_initial(&word) {
+                while let Some(next) = parts.next_if(|s| words::is_initial(s)) {
                     word.to_mut().push_str(next);
                 }
             }
@@ -71,23 +80,26 @@ impl Style {
                 word = Cow::Owned(transform(&word));
             }
             // Singularization can shorten a word to a single initial after grouping.
-            let initial = self.separator().is_none() && capitalize && is_initial(&word);
-            let capitalize = capitalize && !(previous_initial && initial);
+            let initial = self.separator().is_none() && capitalize && words::is_initial(&word);
+            let mut capitalize = capitalize && !(previous_initial && initial);
             previous_initial = initial;
-            for (i, c) in word.chars().enumerate() {
+            for c in word.chars() {
                 if self == Self::ScreamingSnake {
                     for mapped in c.to_uppercase() {
                         out.write_char(mapped)?;
                     }
-                } else if i == 0 && capitalize {
+                } else if capitalize {
                     // A single letter can expand to several capitals. Capitalize only the
-                    // first so the result does not introduce a new acronym boundary.
-                    let mut upper = c.to_uppercase();
-                    if let Some(head) = upper.next() {
-                        out.write_char(head)?;
-                    }
-                    for mapped in upper.flat_map(char::to_lowercase) {
-                        out.write_char(mapped)?;
+                    // first cased letter, allowing uncased prefixes such as U+02BC.
+                    for mapped in c.to_uppercase() {
+                        if capitalize {
+                            out.write_char(mapped)?;
+                            capitalize = !mapped.is_uppercase() && !mapped.is_lowercase();
+                        } else {
+                            for lower in mapped.to_lowercase() {
+                                out.write_char(lower)?;
+                            }
+                        }
                     }
                 } else {
                     for mapped in c.to_lowercase() {
@@ -127,14 +139,6 @@ impl Style {
         let mut expected = Compare(input);
         self.render(input, &mut expected, None).is_ok() && expected.0.is_empty()
     }
-}
-
-fn is_initial(word: &str) -> bool {
-    let mut chars = word.chars();
-    chars
-        .next()
-        .is_some_and(|c| c.is_uppercase() || c.is_lowercase())
-        && chars.as_str().is_empty()
 }
 
 struct Compare<'a>(&'a str);

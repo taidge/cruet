@@ -44,24 +44,24 @@ fn inflect_before_rendering() {
 
 type Pair = (fn(&str) -> String, fn(&str) -> bool);
 
+const STYLES: &[Pair] = &[
+    (to_snake_case, is_snake_case),
+    (to_kebab_case, is_kebab_case),
+    (to_screaming_snake_case, is_screaming_snake_case),
+    (to_camel_case, is_camel_case),
+    (to_pascal_case, is_pascal_case),
+    (to_title_case, is_title_case),
+    (to_train_case, is_train_case),
+    (to_sentence_case, is_sentence_case),
+    (to_class_case, is_class_case),
+    (to_table_case, is_table_case),
+    (to_foreign_key, is_foreign_key),
+];
+
 #[test]
 fn unicode_case_output_is_normalized() {
     assert_eq!(to_screaming_snake_case("\u{390}"), "\u{3aa}\u{301}");
     assert_eq!(to_screaming_snake_case("\u{3b0}"), "\u{3ab}\u{301}");
-
-    let styles: &[Pair] = &[
-        (to_snake_case, is_snake_case),
-        (to_kebab_case, is_kebab_case),
-        (to_screaming_snake_case, is_screaming_snake_case),
-        (to_camel_case, is_camel_case),
-        (to_pascal_case, is_pascal_case),
-        (to_title_case, is_title_case),
-        (to_train_case, is_train_case),
-        (to_sentence_case, is_sentence_case),
-        (to_class_case, is_class_case),
-        (to_table_case, is_table_case),
-        (to_foreign_key, is_foreign_key),
-    ];
     for input in [
         "\u{390}",
         "\u{3b0}",
@@ -70,7 +70,7 @@ fn unicode_case_output_is_normalized() {
         "prefix_\u{390}",
         "\u{390}_suffix",
     ] {
-        for &(convert, check) in styles {
+        for &(convert, check) in STYLES {
             let result = convert(input);
             assert!(is_nfc(&result), "input {input:?}, output {result:?}");
             assert_eq!(convert(&result), result, "input {input:?}");
@@ -81,20 +81,35 @@ fn unicode_case_output_is_normalized() {
 }
 
 #[test]
+fn uppercase_expansions_preserve_word_boundaries() {
+    let screaming = to_screaming_snake_case("\u{149}");
+    assert_eq!(screaming, "\u{2bc}N");
+    assert_eq!(to_screaming_snake_case(&screaming), screaming);
+    assert!(is_screaming_snake_case(&screaming));
+    assert_eq!(to_pascal_case("\u{149}foo"), "\u{2bc}Nfoo");
+    assert_eq!(to_camel_case("foo_\u{149}"), "foo\u{2bc}N");
+    assert_eq!(to_pascal_case("\u{149}_A"), "\u{2bc}Na");
+    for input in [
+        "\u{149}",
+        "\u{149}foo",
+        "foo\u{149}",
+        "foo_\u{149}",
+        "\u{149}_foo",
+        "\u{149}_A",
+        "foo_\u{149}_A",
+        "\u{2bc}N",
+        "HTTP\u{2bc}Nfoo",
+    ] {
+        for &(convert, check) in STYLES {
+            let result = convert(input);
+            assert_eq!(convert(&result), result, "input {input:?}");
+            assert!(check(&result), "input {input:?}, output {result:?}");
+        }
+    }
+}
+
+#[test]
 fn generated_names_are_stable() {
-    let styles: &[Pair] = &[
-        (to_snake_case, is_snake_case),
-        (to_kebab_case, is_kebab_case),
-        (to_screaming_snake_case, is_screaming_snake_case),
-        (to_camel_case, is_camel_case),
-        (to_pascal_case, is_pascal_case),
-        (to_title_case, is_title_case),
-        (to_train_case, is_train_case),
-        (to_sentence_case, is_sentence_case),
-        (to_class_case, is_class_case),
-        (to_table_case, is_table_case),
-        (to_foreign_key, is_foreign_key),
-    ];
     fn visit(input: &mut String, depth: usize, styles: &[Pair]) {
         for &(convert, check) in styles {
             let result = convert(input);
@@ -107,12 +122,14 @@ fn generated_names_are_stable() {
             }
         }
         if depth > 0 {
-            for c in ['a', 'A', 's', '1', '_', '\u{e9}', '\u{4e2d}'] {
+            for c in [
+                'a', 'A', 's', '1', '_', '\u{e9}', '\u{4e2d}', '\u{149}', '\u{2bc}',
+            ] {
                 input.push(c);
                 visit(input, depth - 1, styles);
                 input.pop();
             }
         }
     }
-    visit(&mut String::new(), 4, styles);
+    visit(&mut String::new(), 4, STYLES);
 }

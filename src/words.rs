@@ -4,7 +4,7 @@ use unicode_normalization::char::is_combining_mark;
 pub(crate) fn split(mut rest: &str) -> impl Iterator<Item = &str> {
     std::iter::from_fn(move || {
         rest = rest.trim_start_matches(|c: char| !c.is_alphanumeric());
-        let mut chars = rest.char_indices().peekable();
+        let mut chars = word_char_indices(rest).peekable();
         let (_, mut prev) = chars.next()?;
         let mut end = rest.len();
         while let Some((i, current)) = chars.next() {
@@ -29,6 +29,31 @@ pub(crate) fn split(mut rest: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+// U+0149 uppercases to U+02BC followed by N. Keep that modifier with the
+// following cased letter so expansion does not introduce a word boundary.
+fn word_char_indices(input: &str) -> impl Iterator<Item = (usize, char)> {
+    let mut chars = input.char_indices().peekable();
+    std::iter::from_fn(move || {
+        let (i, c) = chars.next()?;
+        if c == '\u{2bc}' {
+            while chars.next_if(|(_, next)| *next == '\u{2bc}').is_some() {}
+            if let Some((_, letter)) = chars.next_if(|(_, next)| cased(*next)) {
+                return Some((i, letter));
+            }
+        }
+        Some((i, c))
+    })
+}
+
+pub(crate) fn is_initial(word: &str) -> bool {
+    let mut chars = word_char_indices(word);
+    // A bare modifier can prefix the next initial when words are joined.
+    chars
+        .next()
+        .is_some_and(|(_, c)| cased(c) || c == '\u{2bc}')
+        && chars.next().is_none()
+}
+
 fn cased(c: char) -> bool {
     c.is_lowercase() || c.is_uppercase()
 }
@@ -45,6 +70,13 @@ mod tests {
             ("AB12cd", vec!["AB", "12", "cd"]),
             ("  a---b__c  ", vec!["a", "b", "c"]),
             ("a\u{301}B", vec!["a\u{301}", "B"]),
+            ("\u{2bc}N", vec!["\u{2bc}N"]),
+            ("\u{2bc}Nfoo", vec!["\u{2bc}Nfoo"]),
+            ("AA\u{2bc}\u{2bc}N", vec!["AA\u{2bc}\u{2bc}N"]),
+            ("foo\u{2bc}N", vec!["foo", "\u{2bc}N"]),
+            ("HTTP\u{2bc}Nfoo", vec!["HTTP", "\u{2bc}Nfoo"]),
+            ("\u{2bc}nFoo", vec!["\u{2bc}n", "Foo"]),
+            ("1\u{2bc}N", vec!["1", "\u{2bc}N"]),
             ("\u{6cb3}\u{6d41}Map", vec!["\u{6cb3}\u{6d41}", "Map"]),
             ("!!!", vec![]),
         ] {
