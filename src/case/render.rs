@@ -60,7 +60,7 @@ impl Style {
             let mut word = Cow::Borrowed(part);
             // In joined styles, a standalone modifier becomes a prefix of the next word.
             if self.separator().is_none() {
-                while word.chars().all(|c| c == '\u{2bc}') {
+                while words::is_modifier(&word) {
                     let Some(next) = parts.next() else {
                         break;
                     };

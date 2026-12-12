@@ -109,6 +109,30 @@ fn uppercase_expansions_preserve_word_boundaries() {
 }
 
 #[test]
+fn combining_marks_preserve_joined_initials() {
+    assert_eq!(to_pascal_case("q\u{301}_b"), "Q\u{301}b");
+    assert_eq!(to_camel_case("a_q\u{301}_b"), "aQ\u{301}b");
+    for input in [
+        "q\u{301}_b",
+        "a_q\u{301}_b",
+        "q\u{301}\u{327}_b",
+        "q\u{301}_foo",
+        "a_q\u{301}",
+        "\u{2bc}\u{301}_foo",
+        "a_\u{2bc}\u{301}_b",
+        "\u{2bc}\u{301}N_b",
+        "HTTPQ\u{301}foo",
+    ] {
+        for &(convert, check) in STYLES {
+            let result = convert(input);
+            assert!(is_nfc(&result), "input {input:?}, output {result:?}");
+            assert_eq!(convert(&result), result, "input {input:?}");
+            assert!(check(&result), "input {input:?}, output {result:?}");
+        }
+    }
+}
+
+#[test]
 fn generated_names_are_stable() {
     fn visit(input: &mut String, depth: usize, styles: &[Pair]) {
         for &(convert, check) in styles {
@@ -123,7 +147,7 @@ fn generated_names_are_stable() {
         }
         if depth > 0 {
             for c in [
-                'a', 'A', 's', '1', '_', '\u{e9}', '\u{4e2d}', '\u{149}', '\u{2bc}',
+                'a', 'A', 's', '1', '_', '\u{e9}', '\u{4e2d}', '\u{149}', '\u{2bc}', 'q', '\u{301}',
             ] {
                 input.push(c);
                 visit(input, depth - 1, styles);
