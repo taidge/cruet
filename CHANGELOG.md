@@ -15,6 +15,7 @@
 - Fixed lossy pluralization and singularization, word-prefix preservation, and Unicode conversion/predicate inconsistencies.
 - Added Unicode casing coverage and combination regressions, run README examples as doctests, and include the BSD license in the published crate.
 - Release publishing now waits for the CI suite and checks the tag version and packaged license.
+- Updated README examples and the 1.x migration guide, contributor validation/release instructions, and the pull request template.
 
 ## Migration from 1.x
 
