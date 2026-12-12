@@ -36,6 +36,7 @@ pub(super) fn compile(pattern: &str) -> Regex {
 }
 
 pub(crate) fn word(lower: &str, form: Form) -> String {
+    // An isolated s is a letter, not a removable plural suffix.
     if lower == "s"
         || lower.is_empty()
         || !lower.bytes().all(|c| c.is_ascii_alphabetic())
@@ -99,7 +100,7 @@ pub(super) fn inflect(input: &str, form: Form) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{to_plural, to_singular};
+    use crate::{to_class_case, to_plural, to_singular};
 
     #[test]
     fn irregular_pairs_are_stable_in_both_directions() {
@@ -116,6 +117,7 @@ mod tests {
         for &word in UNCOUNTABLE_WORDS.iter() {
             let mut title = word.to_owned();
             title[..1].make_ascii_uppercase();
+            assert_eq!(to_class_case(&format!("new_{word}")), format!("New{title}"));
             for input in [word, &title, &word.to_ascii_uppercase()] {
                 assert_eq!(to_plural(input), input);
                 assert_eq!(to_singular(input), input);

@@ -21,3 +21,4 @@ name = "cruet"
 
 [dependencies]
 regex = { version = "1" }
+unicode-normalization = "0.1"

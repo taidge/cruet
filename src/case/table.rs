@@ -1,6 +1,8 @@
-use crate::case::*;
-use crate::string::pluralize::to_plural;
+use super::render::Style;
+use crate::string::english::{self, Form};
 
+/// Inflects the last word before rendering. Returns an empty string when no word exists.
+///
 /// Converts a `&str` to `table-case` `String`
 ///
 /// ```
@@ -14,10 +16,11 @@ use crate::string::pluralize::to_plural;
 /// assert_eq!(to_table_case("FooBar"), "foo_bars");
 /// assert_eq!(to_table_case("fooBar"), "foo_bars");
 /// ```
-pub fn to_table_case(non_table_case_string: &str) -> String {
-    let snaked: String = to_case_snake_like(non_table_case_string, "_", "lower");
-    let split: (&str, &str) = snaked.split_at(snaked.rfind('_').unwrap_or(0));
-    format!("{}{}", split.0, to_plural(split.1))
+pub fn to_table_case(input: &str) -> String {
+    Style::Snake.with_last_word(
+        input,
+        Some(|last| english::word(&last.to_lowercase(), Form::Plural)),
+    )
 }
 
 /// Determines if a `&str` is `table-case`
@@ -33,8 +36,8 @@ pub fn to_table_case(non_table_case_string: &str) -> String {
 /// assert!(!is_table_case("Foo bar string that is really really long"));
 /// assert!(!is_table_case("Foo Bar Is A Really Really Long String"));
 /// ```
-pub fn is_table_case(test_string: &str) -> bool {
-    to_table_case(test_string) == test_string
+pub fn is_table_case(input: &str) -> bool {
+    !input.is_empty() && to_table_case(input) == input
 }
 
 #[cfg(test)]

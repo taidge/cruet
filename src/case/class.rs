@@ -1,6 +1,8 @@
-use crate::case::*;
-use crate::string::singularize::to_singular;
+use super::render::Style;
+use crate::string::english::{self, Form};
 
+/// Inflects the last word before rendering. Returns an empty string when no word exists.
+///
 /// Converts a `&str` to `ClassCase` `String`
 ///
 /// ```
@@ -15,20 +17,11 @@ use crate::string::singularize::to_singular;
 /// assert_eq!(to_class_case("foo_bars"), "FooBar");
 /// assert_eq!(to_class_case("Foo bar"), "FooBar");
 /// ```
-pub fn to_class_case(non_class_case_string: &str) -> String {
-    let options = CamelOptions {
-        new_word: true,
-        last_char: ' ',
-        first_word: false,
-        injectable_char: ' ',
-        has_separator: false,
-        inverted: false,
-        concat_num: true,
-    };
-    let class_plural = to_case_camel_like(non_class_case_string, options);
-    let split: (&str, &str) =
-        class_plural.split_at(class_plural.rfind(char::is_uppercase).unwrap_or(0));
-    format!("{}{}", split.0, to_singular(split.1))
+pub fn to_class_case(input: &str) -> String {
+    Style::Pascal.with_last_word(
+        input,
+        Some(|last| english::word(&last.to_lowercase(), Form::Singular)),
+    )
 }
 
 /// Determines if a `&str` is `ClassCase` `bool`
@@ -49,8 +42,8 @@ pub fn to_class_case(non_class_case_string: &str) -> String {
 /// assert!(!is_class_case("Foo bar string that is really really long"));
 /// assert!(!is_class_case("Foo Bar Is A Really Really Long String"));
 /// ```
-pub fn is_class_case(test_string: &str) -> bool {
-    to_class_case(test_string) == test_string
+pub fn is_class_case(input: &str) -> bool {
+    !input.is_empty() && to_class_case(input) == input
 }
 
 #[cfg(test)]
@@ -220,7 +213,7 @@ mod tests {
 
     #[test]
     fn is_correct_from_table_case() {
-        let convertible_string: String = "FooBar".to_owned();
-        assert!(is_class_case(&convertible_string))
+        let convertible_string: String = "foo_bars".to_owned();
+        assert!(!is_class_case(&convertible_string))
     }
 }

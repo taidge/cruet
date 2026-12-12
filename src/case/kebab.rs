@@ -1,4 +1,4 @@
-use crate::case::*;
+use super::render::Style;
 /// Determines if a `&str` is `kebab-case`
 ///
 /// ```
@@ -12,8 +12,8 @@ use crate::case::*;
 /// assert!(!is_kebab_case("Foo bar string that is really really long"));
 /// assert!(!is_kebab_case("Foo Bar Is A Really Really Long String"));
 /// ```
-pub fn is_kebab_case(test_string: &str) -> bool {
-    test_string == to_kebab_case(test_string)
+pub fn is_kebab_case(input: &str) -> bool {
+    Style::Kebab.matches(input)
 }
 
 /// Converts a `&str` to `kebab-case` `String`
@@ -29,8 +29,8 @@ pub fn is_kebab_case(test_string: &str) -> bool {
 /// assert_eq!(to_kebab_case("FooBar"), "foo-bar");
 /// assert_eq!(to_kebab_case("fooBar"), "foo-bar");
 /// ```
-pub fn to_kebab_case(non_kebab_case_string: &str) -> String {
-    to_case_snake_like(non_kebab_case_string, "-", "lower")
+pub fn to_kebab_case(input: &str) -> String {
+    Style::Kebab.convert(input)
 }
 
 #[cfg(test)]

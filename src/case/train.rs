@@ -1,4 +1,4 @@
-use crate::case::*;
+use super::render::Style;
 /// Determines if a `&str` is `Train-Case`
 ///
 /// ```
@@ -12,8 +12,8 @@ use crate::case::*;
 /// assert!(!is_train_case("Foo bar string that is really really long"));
 /// assert!(!is_train_case("Foo Bar Is A Really Really Long String"));
 /// ```
-pub fn is_train_case(test_string: &str) -> bool {
-    test_string == to_train_case(test_string)
+pub fn is_train_case(input: &str) -> bool {
+    Style::Train.matches(input)
 }
 
 /// Converts a `&str` to `Train-Case` `String`
@@ -29,17 +29,8 @@ pub fn is_train_case(test_string: &str) -> bool {
 /// assert!(to_train_case("FooBar") == "Foo-Bar");
 /// assert!(to_train_case("fooBar") == "Foo-Bar");
 /// ```
-pub fn to_train_case(non_train_case_string: &str) -> String {
-    let options = CamelOptions {
-        new_word: true,
-        last_char: ' ',
-        first_word: true,
-        injectable_char: '-',
-        has_separator: true,
-        inverted: false,
-        concat_num: true,
-    };
-    to_case_camel_like(non_train_case_string, options)
+pub fn to_train_case(input: &str) -> String {
+    Style::Train.convert(input)
 }
 
 #[cfg(test)]
