@@ -119,17 +119,6 @@ macro_rules! define_implementations {
     }
 }
 
-macro_rules! define_number_implementations {
-    ( $slf:ident; $($imp_trait:ident => $typ:ident), *) => {
-        $(
-            #[inline]
-            fn $imp_trait(&$slf) -> $typ {
-                $imp_trait(&$slf.to_string())
-            }
-        )*
-    }
-}
-
 macro_rules! implement_string_for {
     ( $trt:ident; $($typ:ident), *) => {
         $(
@@ -173,9 +162,13 @@ macro_rules! implement_number_for {
     ( $trt:ident; $($typ:ident), *) => {
         $(
             impl $trt for $typ {
-                define_number_implementations![self;
-                    ordinalize => String
-                ];
+                fn ordinalize(&self) -> String {
+                    let mut text = self.to_string();
+                    if let Some(suffix) = number::suffix(&text) {
+                        text.push_str(suffix);
+                    }
+                    text
+                }
             }
         )*
     }
@@ -188,5 +181,5 @@ implement_string_for![
 
 implement_number_for![
     InflectorNumbers;
-    i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64
+    i8, i16, i32, i64, i128, u8, u16, u32, u64, u128, isize, usize, f32, f64
 ];
