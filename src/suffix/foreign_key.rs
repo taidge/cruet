@@ -1,6 +1,8 @@
 use crate::case::snake::to_snake_case;
+use crate::string::QualifiedName;
 
-/// Converts a `&str` to a `foreign_key`
+/// Converts the final path segment to snake case and ensures an _id suffix.
+/// Returns an empty string for malformed paths and names without words.
 ///
 /// ```
 /// use cruet::suffix::foreign_key::to_foreign_key;
@@ -14,21 +16,15 @@ use crate::case::snake::to_snake_case;
 /// assert!(to_foreign_key("fooBar") == "foo_bar_id");
 /// assert!(to_foreign_key("fooBar3") == "foo_bar_3_id");
 /// ```
-pub fn to_foreign_key(non_foreign_key_string: &str) -> String {
-    if non_foreign_key_string.contains("::") {
-        let split_string: Vec<&str> = non_foreign_key_string.split("::").collect();
-        safe_convert(split_string[split_string.len() - 1])
-    } else {
-        safe_convert(non_foreign_key_string)
+pub fn to_foreign_key(input: &str) -> String {
+    let Some(path) = QualifiedName::parse(input) else {
+        return String::new();
+    };
+    let mut key = to_snake_case(path.leaf());
+    if !key.is_empty() && !key.ends_with("_id") {
+        key.push_str("_id");
     }
-}
-fn safe_convert(safe_string: &str) -> String {
-    let snake_cased: String = to_snake_case(safe_string);
-    if snake_cased.ends_with("_id") {
-        snake_cased
-    } else {
-        format!("{}{}", snake_cased, "_id")
-    }
+    key
 }
 
 /// Determines if a `&str` is a `foreign_key`
@@ -47,5 +43,5 @@ fn safe_convert(safe_string: &str) -> String {
 /// ));
 /// ```
 pub fn is_foreign_key(test_string: &str) -> bool {
-    to_foreign_key(test_string) == test_string
+    !test_string.is_empty() && to_foreign_key(test_string) == test_string
 }
