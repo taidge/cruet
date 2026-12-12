@@ -1,4 +1,4 @@
-use crate::case::*;
+use super::render::Style;
 
 /// Converts a `&str` to camelCase `String`
 ///
@@ -15,17 +15,8 @@ use crate::case::*;
 /// assert_eq!(to_camel_case("FooBar3"), "fooBar3");
 /// assert_eq!(to_camel_case("Foo-Bar"), "fooBar");
 /// ```
-pub fn to_camel_case(non_camelized_string: &str) -> String {
-    let options = CamelOptions {
-        new_word: false,
-        last_char: ' ',
-        first_word: false,
-        injectable_char: ' ',
-        has_separator: false,
-        inverted: false,
-        concat_num: true,
-    };
-    to_case_camel_like(non_camelized_string, options)
+pub fn to_camel_case(input: &str) -> String {
+    Style::Camel.convert(input)
 }
 
 /// Determines if a `&str` is camelCase bool``
@@ -45,8 +36,8 @@ pub fn to_camel_case(non_camelized_string: &str) -> String {
 /// assert!(!is_camel_case("Foo bar string that is really really long"));
 /// assert!(!is_camel_case("Foo Bar Is A Really Really Long String"));
 /// ```
-pub fn is_camel_case(test_string: &str) -> bool {
-    to_camel_case(test_string) == test_string
+pub fn is_camel_case(input: &str) -> bool {
+    Style::Camel.matches(input)
 }
 
 #[cfg(test)]

@@ -1,15 +1,7 @@
 #![deny(unused_variables, missing_docs, unsafe_code, unused_extern_crates)]
+#![doc = include_str!("../README.md")]
 
-//! Adds String based inflections for Rust. Snake, kebab, train, camel,
-//! sentence, class, and title cases as well as ordinalize,
-//! deordinalize, demodulize, deconstantize, and foreign key are supported as
-//! both traits and pure functions acting on String types.
-//! ```rust
-//! use cruet::Inflector;
-//! let camel_case_string: String = "some_string".to_camel_case();
-//! let is_camel_cased: bool = camel_case_string.is_camel_case();
-//! assert!(is_camel_cased == true);
-//! ```
+mod words;
 
 /// Provides case inflections
 /// - Camel case
@@ -119,17 +111,6 @@ macro_rules! define_implementations {
     }
 }
 
-macro_rules! define_number_implementations {
-    ( $slf:ident; $($imp_trait:ident => $typ:ident), *) => {
-        $(
-            #[inline]
-            fn $imp_trait(&$slf) -> $typ {
-                $imp_trait(&$slf.to_string())
-            }
-        )*
-    }
-}
-
 macro_rules! implement_string_for {
     ( $trt:ident; $($typ:ident), *) => {
         $(
@@ -173,9 +154,13 @@ macro_rules! implement_number_for {
     ( $trt:ident; $($typ:ident), *) => {
         $(
             impl $trt for $typ {
-                define_number_implementations![self;
-                    ordinalize => String
-                ];
+                fn ordinalize(&self) -> String {
+                    let mut text = self.to_string();
+                    if let Some(suffix) = number::suffix(&text) {
+                        text.push_str(suffix);
+                    }
+                    text
+                }
             }
         )*
     }
@@ -188,5 +173,5 @@ implement_string_for![
 
 implement_number_for![
     InflectorNumbers;
-    i8, i16, i32, i64, u8, u16, u32, u64, isize, usize, f32, f64
+    i8, i16, i32, i64, i128, u8, u16, u32, u64, u128, isize, usize, f32, f64
 ];

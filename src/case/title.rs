@@ -1,4 +1,4 @@
-use crate::case::*;
+use super::render::Style;
 /// Converts a `&str` to `Title Case` `String`
 ///
 /// ```
@@ -11,17 +11,8 @@ use crate::case::*;
 /// assert!(to_title_case("foo_bar") == "Foo Bar");
 /// assert!(to_title_case("foo-bar") == "Foo Bar");
 /// ```
-pub fn to_title_case(non_title_case_string: &str) -> String {
-    let options = CamelOptions {
-        new_word: true,
-        last_char: ' ',
-        first_word: true,
-        injectable_char: ' ',
-        has_separator: true,
-        inverted: false,
-        concat_num: false,
-    };
-    to_case_camel_like(non_title_case_string, options)
+pub fn to_title_case(input: &str) -> String {
+    Style::Title.convert(input)
 }
 
 /// Determines if a `&str` is `Title Case`
@@ -38,8 +29,8 @@ pub fn to_title_case(non_title_case_string: &str) -> String {
 /// assert!(!is_title_case("Foo bar string that is really really long"));
 /// assert!(!is_title_case("foo"));
 /// ```
-pub fn is_title_case(test_string: &str) -> bool {
-    test_string == to_title_case(test_string)
+pub fn is_title_case(input: &str) -> bool {
+    Style::Title.matches(input)
 }
 
 #[cfg(test)]

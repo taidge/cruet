@@ -1,37 +1,38 @@
 use std::sync::LazyLock;
 
-use regex::Regex;
+use super::english::{self, Form, Rules};
 
-use crate::string::constants::UNCOUNTABLE_WORDS;
-
-static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
-    vec![(r"(\w*)s$", "s"),
-           (r"(\w*([^aeiou]ese))$", ""),
-           (r"(\w*(ax|test))is$", "es"),
-           (r"(\w*(alias|[^aou]us|tlas|gas|ris))$", "es"),
-           (r"(\w*(e[mn]u))s?$", "s"),
-           (r"(\w*([^l]ias|[aeiou]las|[emjzr]as|[iu]am))$", ""),
-           (r"(\w*(alumn|syllab|octop|vir|radi|nucle|fung|cact|stimul|termin|bacill|foc|uter|loc|strat))(?:us|i)$", "i"),
-           (r"(\w*(alumn|alg|vertebr))(?:a|ae)$", "ae"),
-           (r"(\w*(seraph|cherub))(?:im)?$", "im"),
-           (r"(\w*(her|at|gr))o$", "oes"),
-           (r"(\w*(agend|addend|millenni|dat|extrem|bacteri|desiderat|strat|candelabr|errat|ov|symposi|curricul|automat|quor))(?:a|um)$", "a"),
-           (r"(\w*(apheli|hyperbat|periheli|asyndet|noumen|phenomen|criteri|organ|prolegomen|hedr|automat))(?:a|on)$", "a"),
-           (r"(\w*)sis$", "ses"),
-           (r"(\w*(kni|wi|li))fe$", "ves"),
-           (r"(\w*(ar|l|ea|eo|oa|hoo))f$", "ves"),
-           (r"(\w*([^aeiouy]|qu))y$", "ies"),
-           (r"(\w*([^ch][ieo][ln]))ey$", "ies"),
-           (r"(\w*(x|ch|ss|sh|zz)es)$", ""),
-           (r"(\w*(x|ch|ss|sh|zz))$", "es"),
-           (r"(\w*(matr|cod|mur|sil|vert|ind|append))(?:ix|ex)$", "ices"),
-           (r"(\w*(m|l))(?:ice|ouse)$", "ice"),
-           (r"(\w*(pe))(?:rson|ople)$", "ople"),
-           (r"(\w*(child))(?:ren)?$", "ren"),
-           (r"(\w*eaux)$", "")].into_iter().map(|(rule, replace)| {(Regex::new(rule).unwrap(), replace)}).collect()
+pub(super) static RULES: Rules = LazyLock::new(|| {
+    vec![
+        (r"(\w*)s$", "s"),
+        (r"(\w*([^aeiou]ese))$", ""),
+        (r"(\w*(ax|test))is$", "es"),
+        (r"(\w*(alias|[^aou]us|tlas|gas|ris))$", "es"),
+        (r"(\w*(e[mn]u))s?$", "s"),
+        (r"(\w*([^l]ias|[aeiou]las|[emjzr]as|[iu]am))$", ""),
+        (r"(\w*(alumn|syllab|octop|vir|radi|nucle|fung|cact|stimul|termin|bacill|foc|uter|loc|strat))(?:us|i)$", "i"),
+        (r"(\w*(alumn|alg|vertebr))(?:a|ae)$", "ae"),
+        (r"(\w*(seraph|cherub))(?:im)?$", "im"),
+        (r"(\w*(her|at|gr))o$", "oes"),
+        (r"(\w*(agend|addend|millenni|dat|extrem|bacteri|desiderat|strat|candelabr|errat|ov|symposi|curricul|automat|quor))(?:a|um)$", "a"),
+        (r"(\w*(apheli|hyperbat|periheli|asyndet|noumen|phenomen|criteri|organ|prolegomen|hedr|automat))(?:a|on)$", "a"),
+        (r"(\w*)sis$", "ses"),
+        (r"(\w*(kni|wi|li))fe$", "ves"),
+        (r"(\w*(ar|l|ea|eo|oa|hoo))f$", "ves"),
+        (r"(\w*([^aeiouy]|qu))y$", "ies"),
+        (r"(\w*([^ch][ieo][ln]))ey$", "ies"),
+        (r"(\w*(x|ch|ss|sh|zz)es)$", ""),
+        (r"(\w*(x|ch|ss|sh|zz))$", "es"),
+        (r"(\w*(matr|cod|mur|sil|vert|ind|append))(?:ix|ex)$", "ices"),
+        (r"(\w*(m|l))(?:ice|ouse)$", "ice"),
+        (r"(\w*(pe))(?:rson|ople)$", "ople"),
+        (r"(\w*(child))(?:ren)?$", "ren"),
+        (r"(\w*eaux)$", ""),
+    ].into_iter().map(|(rule, replace)| (english::compile(rule), replace)).collect()
 });
 
-/// Converts a `&str` to pluralized `String`
+/// Inflects the final English word to its plural form, preserving the prefix.
+/// Empty input, trailing delimiters and non-ASCII words are left unchanged.
 ///
 /// ```
 /// use cruet::string::pluralize::to_plural;
@@ -82,51 +83,8 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
 /// let asserted_string: String = to_plural(mock_string);
 /// assert_eq!(asserted_string, expected_string);
 /// ```
-pub fn to_plural(non_plural_string: &str) -> String {
-    // Find the last separator (hyphen or underscore) to preserve prefixes.
-    // Done iteratively rather than recursively so that pathological inputs
-    // (e.g. millions of separators) cannot blow the stack.
-    if let Some(pos) = non_plural_string.rfind(['-', '_']) {
-        let prefix = &non_plural_string[..=pos]; // includes the separator
-        let last_word = &non_plural_string[pos + 1..];
-        if last_word.is_empty() {
-            return non_plural_string.to_owned();
-        }
-        let pluralized = pluralize_word(last_word);
-        let mut out = String::with_capacity(prefix.len() + pluralized.len());
-        out.push_str(prefix);
-        out.push_str(&pluralized);
-        return out;
-    }
-    pluralize_word(non_plural_string)
-}
-
-fn pluralize_word(non_plural_string: &str) -> String {
-    if UNCOUNTABLE_WORDS.contains(non_plural_string) {
-        non_plural_string.to_owned()
-    } else {
-        special_cases![non_plural_string,
-            "ox" => "oxen",
-            "man" => "men",
-            "woman" => "women",
-            "die" => "dice",
-            "yes" => "yeses",
-            "foot" => "feet",
-            "eave" => "eaves",
-            "goose" => "geese",
-            "tooth" => "teeth",
-            "quiz" => "quizzes"
-        ];
-        for &(ref rule, replace) in RULES.iter().rev() {
-            if let Some(c) = rule.captures(non_plural_string)
-                && let Some(c) = c.get(1)
-            {
-                return format!("{}{}", c.as_str(), replace);
-            }
-        }
-
-        format!("{}s", non_plural_string)
-    }
+pub fn to_plural(input: &str) -> String {
+    english::inflect(input, Form::Plural)
 }
 
 #[cfg(test)]

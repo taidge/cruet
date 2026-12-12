@@ -1,4 +1,4 @@
-use crate::case::*;
+use super::render::Style;
 /// Converts a `&str` to pascalCase `String`
 ///
 /// ```
@@ -13,17 +13,8 @@ use crate::case::*;
 /// assert_eq!(to_pascal_case("FooBar"), "FooBar");
 /// assert_eq!(to_pascal_case("FooBar3"), "FooBar3");
 /// ```
-pub fn to_pascal_case(non_pascalized_string: &str) -> String {
-    let options = CamelOptions {
-        new_word: true,
-        last_char: ' ',
-        first_word: false,
-        injectable_char: ' ',
-        has_separator: false,
-        inverted: false,
-        concat_num: true,
-    };
-    to_case_camel_like(non_pascalized_string, options)
+pub fn to_pascal_case(input: &str) -> String {
+    Style::Pascal.convert(input)
 }
 
 /// Determines if a `&str` is pascalCase bool``
@@ -43,8 +34,8 @@ pub fn to_pascal_case(non_pascalized_string: &str) -> String {
 /// assert!(!is_pascal_case("Foo bar string that is really really long"));
 /// assert!(!is_pascal_case("Foo Bar Is A Really Really Long String"));
 /// ```
-pub fn is_pascal_case(test_string: &str) -> bool {
-    to_pascal_case(test_string) == test_string
+pub fn is_pascal_case(input: &str) -> bool {
+    Style::Pascal.matches(input)
 }
 
 #[cfg(test)]

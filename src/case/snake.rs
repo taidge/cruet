@@ -1,4 +1,4 @@
-use crate::case::*;
+use super::render::Style;
 /// Converts a `&str` to `snake_case` `String`
 ///
 /// ```
@@ -14,8 +14,8 @@ use crate::case::*;
 /// assert_eq!(to_snake_case("fooBar"), "foo_bar");
 /// assert_eq!(to_snake_case("fooBar3"), "foo_bar_3");
 /// ```
-pub fn to_snake_case(non_snake_case_string: &str) -> String {
-    to_case_snake_like(non_snake_case_string, "_", "lower")
+pub fn to_snake_case(input: &str) -> String {
+    Style::Snake.convert(input)
 }
 
 /// Determines of a `&str` is `snake_case`
@@ -34,8 +34,8 @@ pub fn to_snake_case(non_snake_case_string: &str) -> String {
 /// assert!(!is_snake_case("FOO_BAR_IS_A_REALLY_REALLY_LONG_STRING"));
 /// assert!(!is_snake_case("fooBarIsAReallyReallyLongString"));
 /// ```
-pub fn is_snake_case(test_string: &str) -> bool {
-    test_string == to_snake_case(test_string)
+pub fn is_snake_case(input: &str) -> bool {
+    Style::Snake.matches(input)
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
-use crate::case::class::to_class_case;
+use super::QualifiedName;
 
-/// Demodulize a `&str`
+/// Returns the original leaf segment, or an empty string for missing or malformed paths.
 ///
 /// ```
 /// use cruet::string::demodulize::demodulize;
@@ -30,9 +30,9 @@ use crate::case::class::to_class_case;
 /// let asserted_string: String = demodulize(mock_string);
 /// assert!(asserted_string == expected_string);
 /// ```
-pub fn demodulize(non_demodulize_string: &str) -> String {
-    match non_demodulize_string.rsplit_once("::") {
-        Some((_, last)) => to_class_case(last),
-        None => non_demodulize_string.to_owned(),
-    }
+pub fn demodulize(input: &str) -> String {
+    QualifiedName::parse(input)
+        .map(QualifiedName::leaf)
+        .unwrap_or_default()
+        .to_owned()
 }

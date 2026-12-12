@@ -4,11 +4,10 @@ version = "1.0.0"
 authors = ["Josh Teeter<joshteeter@gmail.com>", "Chrislearn Young<chris@sonc.ai>"]
 edition = "2024"
 rust-version = "1.89"
-include = ["**/*.rs", "Cargo.toml", "README.md"]
+include = ["src/**/*.rs", "tests/**/*.rs", "Cargo.toml", "README.md", "LICENSE.md"]
 readme = "README.md"
 repository = "https://github.com/taidge/cruet"
 documentation = "https://docs.rs/cruet"
-homepage = "https://github.com/taidge/cruet"
 license = "BSD-2-Clause"
 description = """
 Adds String based inflections for Rust. Snake, kebab, camel, sentence, class, title and table cases as well as ordinalize, deordinalize, demodulize, foreign key, and pluralize/singularize are supported as both traits and pure functions acting on String types.
@@ -21,3 +20,4 @@ name = "cruet"
 
 [dependencies]
 regex = { version = "1" }
+unicode-normalization = "0.1"

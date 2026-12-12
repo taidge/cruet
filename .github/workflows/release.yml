@@ -5,16 +5,23 @@ on:
       - "v*"
 
 jobs:
+  verify:
+    uses: ./.github/workflows/format.yml
+
   publish:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Cargo package
-        run: cargo package
+      - name: Check the release tag and packaged files
+        run: |
+          version=$(cargo metadata --format-version 1 --no-deps | jq -r '.packages[0].version')
+          test "$GITHUB_REF_NAME" = "v$version"
+          cargo package --list | grep -Fx LICENSE.md
 
       - name: Cargo publish
-        run: cargo publish --no-verify
+        run: cargo publish
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_TOKEN }}
