@@ -61,4 +61,3 @@ pub mod pascal;
 pub use pascal::{is_pascal_case, to_pascal_case};
 
 mod render;
-mod words;

@@ -1,7 +1,7 @@
 use unicode_normalization::char::is_combining_mark;
 
 /// Borrow word slices. Keep one character of lookahead for the last capital in HTTPServer.
-pub(super) fn words(mut rest: &str) -> impl Iterator<Item = &str> {
+pub(crate) fn split(mut rest: &str) -> impl Iterator<Item = &str> {
     std::iter::from_fn(move || {
         rest = rest.trim_start_matches(|c: char| !c.is_alphanumeric());
         let mut chars = rest.char_indices().peekable();
@@ -35,7 +35,7 @@ fn cased(c: char) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::words;
+    use super::split;
 
     #[test]
     fn boundaries_are_independent_of_output_style() {
@@ -48,7 +48,7 @@ mod tests {
             ("\u{6cb3}\u{6d41}Map", vec!["\u{6cb3}\u{6d41}", "Map"]),
             ("!!!", vec![]),
         ] {
-            assert_eq!(words(input).collect::<Vec<_>>(), expected);
+            assert_eq!(split(input).collect::<Vec<_>>(), expected);
         }
     }
 }

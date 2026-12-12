@@ -3,7 +3,7 @@ use std::fmt::{self, Write};
 
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 
-use super::words::words;
+use crate::words;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Style {
@@ -49,7 +49,7 @@ impl Style {
             normalized = input.nfc().collect::<String>();
             &normalized
         };
-        let mut parts = words(source).peekable();
+        let mut parts = words::split(source).peekable();
         let mut first = true;
         let mut previous_initial = false;
         while let Some(part) = parts.next() {
@@ -75,8 +75,18 @@ impl Style {
             let capitalize = capitalize && !(previous_initial && initial);
             previous_initial = initial;
             for (i, c) in word.chars().enumerate() {
-                if self == Self::ScreamingSnake || (i == 0 && capitalize) {
+                if self == Self::ScreamingSnake {
                     for mapped in c.to_uppercase() {
+                        out.write_char(mapped)?;
+                    }
+                } else if i == 0 && capitalize {
+                    // A single letter can expand to several capitals. Capitalize only the
+                    // first so the result does not introduce a new acronym boundary.
+                    let mut upper = c.to_uppercase();
+                    if let Some(head) = upper.next() {
+                        out.write_char(head)?;
+                    }
+                    for mapped in upper.flat_map(char::to_lowercase) {
                         out.write_char(mapped)?;
                     }
                 } else {

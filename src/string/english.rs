@@ -1,8 +1,10 @@
 use std::sync::LazyLock;
 
 use regex::Regex;
+use unicode_normalization::char::is_combining_mark;
 
 use super::constants::UNCOUNTABLE_WORDS;
+use crate::words;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Form {
@@ -71,18 +73,14 @@ pub(crate) fn word(lower: &str, form: Form) -> String {
 // Keep all text outside the final English word byte-for-byte, including delimiters.
 pub(super) fn inflect(input: &str, form: Form) -> String {
     let tail = input
-        .rsplit(|c: char| !c.is_alphabetic())
+        .rsplit(|c: char| !c.is_alphabetic() && !is_combining_mark(c))
         .next()
         .unwrap_or_default();
     if tail.is_empty() || !tail.is_ascii() {
         return input.to_owned();
     }
-    let uppercase = tail.bytes().all(|c| c.is_ascii_uppercase());
-    let last = if uppercase {
-        tail
-    } else {
-        &tail[tail.rfind(|c: char| c.is_ascii_uppercase()).unwrap_or(0)..]
-    };
+    let last = words::split(tail).last().unwrap_or(tail);
+    let uppercase = last.bytes().all(|c| c.is_ascii_uppercase());
     let mut output = word(&last.to_ascii_lowercase(), form);
     if uppercase {
         output.make_ascii_uppercase();

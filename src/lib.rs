@@ -1,6 +1,8 @@
 #![deny(unused_variables, missing_docs, unsafe_code, unused_extern_crates)]
 #![doc = include_str!("../README.md")]
 
+mod words;
+
 /// Provides case inflections
 /// - Camel case
 /// - Class case

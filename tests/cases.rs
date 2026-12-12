@@ -10,6 +10,12 @@ fn boundaries_and_unicode_mapping() {
     assert_eq!(to_snake_case("caf\u{e9}"), "caf\u{e9}");
     assert_eq!(to_screaming_snake_case("stra\u{df}e"), "STRASSE");
     assert_eq!(to_screaming_snake_case("\u{e9}cole"), "\u{c9}COLE");
+    for input in ["\u{df}eta", "\u{df}", "user_\u{df}eta"] {
+        let title = to_title_case(input);
+        assert!(is_title_case(&title), "{input} -> {title}");
+        let pascal = to_pascal_case(input);
+        assert!(is_pascal_case(&pascal), "{input} -> {pascal}");
+    }
     assert_eq!("foo_bar".to_pascal_case(), "FooBar");
     assert!("FooBar".to_owned().is_pascal_case());
 }

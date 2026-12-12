@@ -21,6 +21,9 @@ fn only_inflect_the_last_word() {
     assert_eq!(to_plural("UserPerson"), "UserPeople");
     assert_eq!(to_singular("UserPeople"), "UserPerson");
     assert_eq!(to_singular("grandchildren"), "grandchild");
+    assert_eq!(to_singular("UserMICE"), "UserMOUSE");
+    assert_eq!(to_plural("userPERSON"), "userPEOPLE");
+    assert_eq!(to_plural("re\u{301}sume"), "re\u{301}sume");
     for input in ["", "_", "foo-", "box.", "api::", "caf\u{e9}", "99"] {
         assert_eq!(to_plural(input), input);
         assert_eq!(to_singular(input), input);
