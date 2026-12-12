@@ -25,7 +25,7 @@ Documentation can be found here at the README or via rust docs below.
 
 ```toml
 [dependencies]
-cruet = "1"
+cruet = "2"
 ```
 
 ### Build from source

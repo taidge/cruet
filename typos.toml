@@ -17,6 +17,8 @@ consts = "consts"
 nd = "nd"
 strat = "strat"
 extrem = "extrem"
+# Prefix in Unicode-escaped cafe test literals.
+caf = "caf"
 
 [files]
 extend-exclude = ["**/*.js", "**/*.css", "**/*.html", "examples/*/static/**/*.*"]

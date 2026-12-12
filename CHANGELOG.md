@@ -1,3 +1,28 @@
+# 2.0.0 (2026-12-12)
+
+## Breaking behavior changes
+
+- Case conversion shares Unicode-aware word boundaries and normalizes input and output to NFC. Digits form separate words; acronym boundaries, combining marks, titlecase letters, and case expansions now produce consistent names. Existing generated identifiers can change.
+- `demodulize` and `deconstantize` return the original leaf and direct parent segment. They no longer apply class-case conversion or singularization. Malformed qualified paths return an empty string.
+- Class and table names inflect the final word's canonical spelling. English inflection preserves preceding text and leaves non-ASCII words unchanged; ambiguous English forms remain heuristic.
+- Foreign keys reject malformed paths and names without words instead of generating `_id`. Empty class, table, and foreign-key names fail their corresponding predicates.
+- String ordinal conversion accepts only complete signed or unsigned ASCII integers. Invalid numbers and incorrect suffixes, such as `12001th`, are preserved unchanged.
+
+## Additions and fixes
+
+- Added `cruet::string::QualifiedName` with borrowed `leaf`, `parent`, and `prefix` accessors and validation through `parse`.
+- Added ordinal extension-trait support for `i128` and `u128`.
+- Fixed lossy pluralization and singularization, word-prefix preservation, and Unicode conversion/predicate inconsistencies.
+- Added Unicode casing coverage and combination regressions, run README examples as doctests, and include the BSD license in the published crate.
+- Release publishing now waits for the CI suite and checks the tag version and packaged license.
+
+## Migration from 1.x
+
+- Update the dependency to `cruet = "2"`. Rust 1.89 remains the minimum supported version.
+- Review generated identifiers, table names, and foreign keys before applying changes to persisted data.
+- To keep the previous normalized leaf behavior, use `to_class_case(&demodulize(path))`; apply `to_class_case` to `deconstantize(path)` when a normalized parent is required.
+- Check for empty results from path helpers and keep invalid ordinal strings unchanged in downstream processing.
+
 # 0.11.4
 
 ## Non-breaking changes:
