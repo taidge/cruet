@@ -28,12 +28,15 @@ Documentation can be found here at the README or via rust docs below.
 cruet = "1"
 ```
 
-### Compile yourself:
+### Build from source
 
-1. Install [Rust and cargo](http://doc.crates.io/)
-2. git clone https://github.com/taidge/cruet
-3. Library: cd cruet && cargo build --release --lib
-4. You can find the library in target/release
+Install [Rust and Cargo](https://rustup.rs/) and run the following commands.
+
+```sh
+git clone https://github.com/taidge/cruet
+cd cruet
+cargo build --release --lib
+```
 
 ## Usage
 
