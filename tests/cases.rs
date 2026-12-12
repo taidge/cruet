@@ -1,4 +1,5 @@
 use cruet::*;
+use unicode_normalization::is_nfc;
 
 #[test]
 fn boundaries_and_unicode_mapping() {
@@ -42,6 +43,42 @@ fn inflect_before_rendering() {
 }
 
 type Pair = (fn(&str) -> String, fn(&str) -> bool);
+
+#[test]
+fn unicode_case_output_is_normalized() {
+    assert_eq!(to_screaming_snake_case("\u{390}"), "\u{3aa}\u{301}");
+    assert_eq!(to_screaming_snake_case("\u{3b0}"), "\u{3ab}\u{301}");
+
+    let styles: &[Pair] = &[
+        (to_snake_case, is_snake_case),
+        (to_kebab_case, is_kebab_case),
+        (to_screaming_snake_case, is_screaming_snake_case),
+        (to_camel_case, is_camel_case),
+        (to_pascal_case, is_pascal_case),
+        (to_title_case, is_title_case),
+        (to_train_case, is_train_case),
+        (to_sentence_case, is_sentence_case),
+        (to_class_case, is_class_case),
+        (to_table_case, is_table_case),
+        (to_foreign_key, is_foreign_key),
+    ];
+    for input in [
+        "\u{390}",
+        "\u{3b0}",
+        "\u{1e96}",
+        "\u{3b9}\u{308}\u{301}",
+        "prefix_\u{390}",
+        "\u{390}_suffix",
+    ] {
+        for &(convert, check) in styles {
+            let result = convert(input);
+            assert!(is_nfc(&result), "input {input:?}, output {result:?}");
+            assert_eq!(convert(&result), result, "input {input:?}");
+            assert!(check(&result), "input {input:?}, output {result:?}");
+        }
+    }
+    assert!(!is_screaming_snake_case("\u{399}\u{308}\u{301}"));
+}
 
 #[test]
 fn generated_names_are_stable() {

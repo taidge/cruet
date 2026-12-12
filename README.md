@@ -60,7 +60,7 @@ assert_eq!(to_screaming_snake_case("HTTPServer2"), "HTTP_SERVER_2");
 
 ## Conversion rules
 
-- Case conversion normalizes input to NFC and uses Unicode case mappings. Digit runs form separate words. The final capital in `HTTPServer` starts `Server`. Adjacent capitalized initials in joined styles form one acronym.
+- Case conversion normalizes input and output to NFC and uses Unicode case mappings. Digit runs form separate words. The final capital in `HTTPServer` starts `Server`. Adjacent capitalized initials in joined styles form one acronym.
 - English inflection acts on the final word. It preserves preceding text, leaves non-ASCII words unchanged and accepts lowercase, capitalized and uppercase words. A final capitalized component in a mixed-case identifier is treated as the last word.
 - Class and table names inflect the final word before formatting. English rules are heuristic and ambiguous words may not round-trip.
 - `demodulize` and `deconstantize` extract the original leaf and direct parent. Use `cruet::string::QualifiedName::parse` for borrowed segments and the full parent path. Missing or malformed paths return `None` from the parser and an empty string from the convenience functions.

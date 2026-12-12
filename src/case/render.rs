@@ -112,10 +112,18 @@ impl Style {
         let mut out = String::with_capacity(input.len());
         self.render(input, &mut out, transform)
             .expect("writing to a String cannot fail");
-        out
+        // Case mappings can introduce combining marks even when the input is NFC.
+        if out.is_ascii() || is_nfc(&out) {
+            out
+        } else {
+            out.nfc().collect()
+        }
     }
 
     pub(super) fn matches(self, input: &str) -> bool {
+        if !input.is_ascii() {
+            return self.convert(input) == input;
+        }
         let mut expected = Compare(input);
         self.render(input, &mut expected, None).is_ok() && expected.0.is_empty()
     }
