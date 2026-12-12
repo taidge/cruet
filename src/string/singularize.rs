@@ -1,10 +1,9 @@
 use std::sync::LazyLock;
 
-use regex::Regex;
+use super::english::{self, Form, Rules};
 
-use crate::string::constants::UNCOUNTABLE_WORDS;
-
-/// Converts a `&str` to singularized `String`
+/// Inflects the final English word to its singular form, preserving the prefix.
+/// Empty input, trailing delimiters and non-ASCII words are left unchanged.
 ///
 /// ```
 /// use cruet::string::singularize::to_singular;
@@ -55,55 +54,11 @@ use crate::string::constants::UNCOUNTABLE_WORDS;
 /// let asserted_string: String = to_singular(mock_string);
 /// assert!(asserted_string == expected_string);
 /// ```
-pub fn to_singular(non_singular_string: &str) -> String {
-    // Find the last separator (hyphen or underscore) to preserve prefixes.
-    // Done iteratively rather than recursively so that pathological inputs
-    // (e.g. millions of separators) cannot blow the stack.
-    if let Some(pos) = non_singular_string.rfind(['-', '_']) {
-        let prefix = &non_singular_string[..=pos]; // includes the separator
-        let last_word = &non_singular_string[pos + 1..];
-        if last_word.is_empty() {
-            return non_singular_string.to_owned();
-        }
-        let singularized = singularize_word(last_word);
-        let mut out = String::with_capacity(prefix.len() + singularized.len());
-        out.push_str(prefix);
-        out.push_str(&singularized);
-        return out;
-    }
-    singularize_word(non_singular_string)
+pub fn to_singular(input: &str) -> String {
+    english::inflect(input, Form::Singular)
 }
 
-fn singularize_word(non_singular_string: &str) -> String {
-    if UNCOUNTABLE_WORDS.contains(non_singular_string) {
-        non_singular_string.to_owned()
-    } else {
-        special_cases![non_singular_string,
-            "oxen" => "ox",
-            "boxes" => "box",
-            "men" => "man",
-            "women" => "woman",
-            "dice" => "die",
-            "yeses" => "yes",
-            "feet" => "foot",
-            "eaves" => "eave",
-            "geese" => "goose",
-            "teeth" => "tooth",
-            "quizzes" => "quiz"
-        ];
-        for &(ref rule, replace) in RULES.iter().rev() {
-            if let Some(captures) = rule.captures(non_singular_string)
-                && let Some(c) = captures.get(1)
-            {
-                return format!("{}{}", c.as_str(), replace);
-            }
-        }
-
-        non_singular_string.to_owned()
-    }
-}
-
-static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
+pub(super) static RULES: Rules = LazyLock::new(|| {
     vec![
         (r"(\w*)s$", ""),
         (r"(\w*(ss))$", ""),
@@ -130,14 +85,15 @@ static RULES: LazyLock<Vec<(Regex, &'static str)>> = LazyLock::new(|| {
         (r"^(a)x[ie]s$", "xis"),
         (r"(\w*(octop|vir))(us|i)$", "us"),
         (r"(\w*(alias|status))(es)?$", ""),
-        (r"^(ox)en$", ""),
+        (r"(\w*child)ren$", ""),
+        (r"(\w*pe)ople$", "rson"),
         (r"(\w*(vert|ind))ices$", "ex"),
         (r"(\w*(matr))ices$", "ix"),
         (r"(\w*(quiz))zes$", ""),
         (r"(\w*(database))s$", ""),
     ]
     .into_iter()
-    .map(|(rule, replace)| (Regex::new(rule).unwrap(), replace))
+    .map(|(rule, replace)| (english::compile(rule), replace))
     .collect()
 });
 
@@ -164,7 +120,7 @@ fn singularize_string_if_a_regex_will_match() {
     assert_eq!("potato", to_singular("potatoes"));
     assert_eq!("datum", to_singular("data"));
     assert_eq!("analysis", to_singular("analyses"));
-    assert_eq!("codebasis", to_singular("codebases"));
+    assert_eq!("codebase", to_singular("codebases"));
     assert_eq!("diagnosis", to_singular("diagnoses"));
     assert_eq!("parenthesis", to_singular("parentheses"));
     assert_eq!("prognosis", to_singular("prognoses"));

@@ -1,15 +1,4 @@
-macro_rules! special_cases {
-    ($s:ident, $($singular:expr => $plural:expr),*) => {
-        match &$s[..] {
-            $(
-                $singular => {
-                    return $plural.to_owned();
-                },
-            )*
-            _ => ()
-        }
-    }
-}
+pub(crate) mod english;
 
 /// Provides deconstantize a string.
 ///
