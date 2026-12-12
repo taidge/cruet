@@ -4,6 +4,7 @@ on:
       - '*'
       - '!release'
   pull_request:
+  workflow_call:
 
 name: ci
 
@@ -41,8 +42,12 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      # Library code is held to -D warnings. Tests/benches still have legacy
-      # `assert_eq!(x, true)` style and manual char-comparison patterns; those
-      # will be cleaned up in a follow-up that also tightens this step.
-      - run: cargo clippy --lib -- -D warnings
-      - run: cargo clippy --all-targets
+      - run: cargo clippy --all-targets --all-features -- -D warnings
+
+  msrv:
+    name: Rust 1.89
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.89.0
+      - run: cargo test
